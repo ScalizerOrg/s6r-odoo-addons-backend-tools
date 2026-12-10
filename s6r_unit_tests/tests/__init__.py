@@ -8,3 +8,4 @@ if config['test_enable']:
     from . import loader
     from . import common
     from . import test_patch_invisible_fields
+    from . import test_upgrade_code_without_oca
