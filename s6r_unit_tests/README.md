@@ -10,6 +10,7 @@ This is a technical module. This requires a custom module to inherit it.
 * [Usage](#usage)
   * [Skip failing python unit tests](skip-failing-python-unit-tests)
   * [Trim the always-invisible-fields whitelist](trim-the-always-invisible-fields-whitelist)
+  * [Check code migrations without the OCA modules](#check-code-migrations-without-the-oca-modules)
   * [Avoid warnings on fields](avoid-warnings-on-fields)
 * [Contributors](#contributors)
 * [Maintainers](#maintainers)
@@ -79,6 +80,19 @@ test_patch_invisible_fields.ONLY_LOG_MODULES += (
 ```
 
 The override must be imported from the custom module's `tests/__init__.py` (guarded by `config["test_enable"]`) so that the reassignment happens before the test runs.
+
+
+### Check code migrations without the OCA modules
+
+Odoo 19's `base.TestCommand.test_upgrade_code_migrations` runs the `upgrade_code` scripts in dry-run over every addons path and fails if any file would be rewritten. OCA submodules often ship code not migrated yet (`tree` view modes, `context_today()` domains...), so projects exclude it, which also stops checking their own modules. It cannot be patched from `s6r_unit_tests`: it is an `at_install` test of `base`, run before this module is loaded.
+
+`s6r_unit_tests` runs the same check as a `post_install` test, `TestUpgradeCodeWithoutOca.test_upgrade_code_migrations_without_oca` (`tests/test_upgrade_code_without_oca.py`), leaving out the files of the modules whose manifest `author` mentions `Odoo Community Association (OCA)`. Odoo, the custom modules and the other third-party modules are still checked. The excluded OCA modules are listed in the logs.
+
+Keep the standard test excluded, for instance in the Odoo.sh custom test tags:
+
+```
+-/base:TestCommand.test_upgrade_code_migrations
+```
 
 
 ### Avoid warnings on fields
